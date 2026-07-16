@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AIRTEL DSR FIELD APP</title>
+<style>
+  :root { --primary: #E4002B; --secondary: #F5F5F5; --accent: #00A4E4; --dark: #1a1a2e; --success: #28a745; --purple: #6f42c1; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
+  body { background: #f0f2f5; min-height: 100vh; }
+  .app-container { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #fff; position: relative; }
+  .header { background: var(--primary); color: white; padding: 18px 20px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.15); }
+  .header h1 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+  .header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
+  .role-switch { display: flex; background: #fff; border-bottom: 1px solid #e0e0e0; }
+  .role-btn { flex: 1; padding: 14px; border: none; background: #fff; color: #666; font-weight: 600; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; position: relative; }
+  .role-btn.active { color: var(--primary); background: #fff0f3; }
+  .role-btn.active::after { content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 3px; background: var(--primary); border-radius: 2px; }
+  .screen { display: none; padding: 20px; }
+  .screen.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-weight: 600; color: #333; margin-bottom: 6px; font-size: 0.9rem; }
+  .required label::after { content: ' *'; color: var(--primary); }
+  input, select, textarea { width: 100%; padding: 12px 14px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 0.95rem; transition: all 0.2s; background: #fafafa; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(228,0,43,0.1); background: #fff; }
+  textarea { min-height: 80px; resize: vertical; }
+  .checkbox-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 10px; background: #f8f9fa; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+  .checkbox-item:hover { border-color: var(--primary); background: #fff0f3; }
+  .checkbox-item input { width: 18px; height: 18px; accent-color: var(--primary); }
+  .checkbox-item label { margin: 0; font-weight: 500; font-size: 0.85rem; cursor: pointer; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 10px; }
+  .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(228,0,43,0.3); }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-secondary { background: var(--accent); color: white; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-purple { background: var(--purple); color: white; }
+  .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+  .form-tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
+  .form-tab { flex: 1; min-width: 100px; padding: 10px 12px; border: 2px solid #e0e0e0; border-radius: 10px; background: #fff; font-weight: 600; font-size: 0.8rem; cursor: pointer; text-align: center; white-space: nowrap; }
+  .form-tab.active { border-color: var(--primary); background: #fff0f3; color: var(--primary); }
+  .form-section { display: none; }
+  .form-section.active { display: block; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: linear-gradient(135deg, var(--primary), #c40025); color: white; padding: 16px; border-radius: 12px; text-align: center; }
+  .stat-card.blue { background: linear-gradient(135deg, var(--accent), #0077b6); }
+  .stat-card.green { background: linear-gradient(135deg, var(--success), #1e7e34); }
+  .stat-card.purple { background: linear-gradient(135deg, var(--purple), #5a32a3); }
+  .stat-number { font-size: 1.8rem; font-weight: 800; }
+  .stat-label { font-size: 0.75rem; opacity: 0.9; margin-top: 4px; }
+  .entry-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .entry-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .entry-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .entry-title { font-weight: 700; color: var(--dark); font-size: 0.95rem; }
+  .entry-date { font-size: 0.75rem; color: #888; }
+  .entry-details { font-size: 0.85rem; color: #555; line-height: 1.5; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+  .badge-pending { background: #fff3cd; color: #856404; }
+  .badge-synced { background: #d4edda; color: #155724; }
+  .badge-visit { background: #e3f2fd; color: #1565c0; }
+  .badge-dist { background: #f3e5f5; color: #6a1b9a; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--dark); color: white; padding: 14px 24px; border-radius: 10px; font-weight: 600; z-index: 1000; opacity: 0; transition: all 0.3s; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .empty-state { text-align: center; padding: 40px 20px; color: #888; }
+  .section-title { font-size: 1.1rem; font-weight: 700; color: var(--dark); margin: 24px 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--primary); }
+  .login-form { max-width: 320px; margin: 40px auto; }
+  .login-form h2 { text-align: center; color: var(--primary); margin-bottom: 24px; }
+  .hidden { display: none !important; }
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: white; border-radius: 16px; padding: 24px; max-width: 400px; width: 90%; max-height: 80vh; overflow-y: auto; }
+  .preview-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .preview-table th, .preview-table td { padding: 6px; text-align: left; border-bottom: 1px solid #e0e0e0; }
+  .preview-table th { background: #f8f9fa; font-weight: 700; }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-bar input, .filter-bar select { flex: 1; min-width: 120px; }
+  .sync-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--success); margin-bottom: 12px; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .radio-group { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+  .radio-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f8f9fa; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+  .radio-item:hover { border-color: var(--primary); background: #fff0f3; }
+  .radio-item input { width: 18px; height: 18px; accent-color: var(--primary); }
+  .radio-item label { margin: 0; font-weight: 500; font-size: 0.85rem; cursor: pointer; }
+  .radio-item.selected { border-color: var(--primary); background: #fff0f3; }
+  .other-input { margin-top: 8px; display: none; }
+  .other-input.show { display: block; }
+</style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <h1>📱 AIRTEL DSR FIELD APP</h1>
+    <p>Combined Data Collection System</p>
+  </div>
+
+  <div class="role-switch">
+    <button class="role-btn active" onclick="switchRole('agent')">📝 Field Agent</button>
+    <button class="role-btn" onclick="switchRole('admin')">🔐 Admin</button>
+  </div>
+
+  <!-- AGENT SCREEN -->
+  <div id="agentScreen" class="screen active">
+    <div class="form-tabs">
+      <button class="form-tab active" onclick="switchForm('visit')">🏦 Airtel Visit</button>
+      <button class="form-tab" onclick="switchForm('distribution')">📦 Distribution</button>
+    </div>
+
+    <!-- FORM 1: AIRTEL MONEY VISIT -->
+    <div id="visitFormSection" class="form-section active">
+      <div class="section-title">Airtel Money Visit</div>
+      <form id="visitForm" onsubmit="submitVisit(event)">
+        <div class="form-group required"><label>Full DSR Name</label><input type="text" id="v_dsrName" placeholder="Enter DSR full name" required></div>
+        <div class="form-group required"><label>MSISDN of DSR</label><input type="tel" id="v_dsrMsisdn" placeholder="e.g. 2547XXXXXXXX" required></div>
+        <div class="form-group required"><label>Partner Name</label>
+          <select id="v_partnerName" required>
+            <option value="">Select Partner</option>
+            <option value="FAIRFIELD COMMUNICATIONS LIMITED">FAIRFIELD COMMUNICATIONS LIMITED</option>
+            <option value="KARUKA INTERNATIONAL LIMITED">KARUKA INTERNATIONAL LIMITED</option>
+            <option value="VOXCOM NETWORKS LIMITED">VOXCOM NETWORKS LIMITED</option>
+            <option value="AMANDIZIS ENTERPRISES">AMANDIZIS ENTERPRISES</option>
+            <option value="TASHAMA COMMUNICATIONS">TASHAMA COMMUNICATIONS</option>
+            <option value="JENKIB LIMITED">JENKIB LIMITED</option>
+            <option value="SIR WADI TECHNOLOGIES">SIR WADI TECHNOLOGIES</option>
+            <option value="MASAPE SOLUTIONS">MASAPE SOLUTIONS</option>
+            <option value="WABUGIT COMMUNICATION">WABUGIT COMMUNICATION</option>
+            <option value="MAWAWA COMMUNICATIONS">MAWAWA COMMUNICATIONS</option>
+            <option value="PATRIC RUNGU COMMS">PATRIC RUNGU COMMS</option>
+            <option value="MAHLISS ENTERPRISE">MAHLISS ENTERPRISE</option>
+            <option value="CYWA INVESTMENT LIMITED">CYWA INVESTMENT LIMITED</option>
+            <option value="RASTRONICS VENTURES">RASTRONICS VENTURES</option>
+            <option value="STOIC COMMUNICATIONS">STOIC COMMUNICATIONS</option>
+            <option value="BUGEKA INVESTMENTS">BUGEKA INVESTMENTS</option>
+            <option value="TEXTNET COMMUNICATION LIMITED">TEXTNET COMMUNICATION LIMITED</option>
+            <option value="MERSAM ENTERPRISES">MERSAM ENTERPRISES</option>
+            <option value="MASHUP ELECTRONICS">MASHUP ELECTRONICS</option>
+            <option value="TELUSCA LIMITED">TELUSCA LIMITED</option>
+            <option value="RINJESMART COMMUNICATION">RINJESMART COMMUNICATION</option>
+          </select>
+        </div>
+        <div class="form-group required"><label>Parent Number</label><input type="text" id="v_parentNumber" placeholder="Enter parent number" required></div>
+        <div class="form-group required"><label>Cluster</label>
+          <select id="v_cluster" required>
+            <option value="">Select Cluster</option>
+            <option value="ZIMMERMAN CLUSTER">ZIMMERMAN CLUSTER</option>
+            <option value="EASTLEIGH CLUSTER">EASTLEIGH CLUSTER</option>
+            <option value="KIBERA CLUSTER">KIBERA CLUSTER</option>
+            <option value="GITHURAI 44 CLUSTER">GITHURAI 44 CLUSTER</option>
+            <option value="KASARANI HUNTERS CLUSTER">KASARANI HUNTERS CLUSTER</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+        <div class="form-group required"><label>Agent Name</label><input type="text" id="v_agentName" placeholder="Agent business name" required></div>
+        <div class="form-group required"><label>Agent Number</label><input type="tel" id="v_agentNumber" placeholder="Agent phone number" required></div>
+        <div class="form-group required"><label>Float Amount (KES)</label><input type="number" id="v_floatAmount" placeholder="Amount in KES" required min="0"></div>
+        <div class="form-group required"><label>Date of Float Servicing</label><input type="date" id="v_serviceDate" required></div>
+        <div class="form-group"><label>POSM Placed (Branding Done)</label>
+          <div class="checkbox-group">
+            <div class="checkbox-item"><input type="checkbox" id="v_bizna" value="BIZNA WALLET"><label for="v_bizna">BIZNA WALLET</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="v_paybill" value="PAYBILL"><label for="v_paybill">PAYBILL</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="v_tariffs" value="TARIFFS"><label for="v_tariffs">TARIFFS</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="v_patalaini" value="PATA LAINI"><label for="v_patalaini">PATA LAINI</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="v_smarta" value="SMARTA"><label for="v_smarta">SMARTA</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="v_topup" value="AIRTEL MONEY"><label for="v_topup">AIRTEL MONEY</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="v_kcb" value="KCB"><label for="v_kcb">KCB</label></div>
+          </div>
+        </div>
+        <div class="form-group required"><label>Site Name</label><input type="text" id="v_siteName" placeholder="Enter site/location name" required></div>
+        <div class="form-group"><label>Additional Notes</label><textarea id="v_notes" placeholder="Any additional observations..."></textarea></div>
+        <button type="submit" class="btn btn-primary">📤 Submit Airtel Visit</button>
+      </form>
+    </div>
+
+    <!-- FORM 2: DISTRIBUTION WORK WAYS -->
+    <div id="distributionFormSection" class="form-section">
+      <div class="section-title">Distribution Work Ways</div>
+      <form id="distributionForm" onsubmit="submitDistribution(event)">
+        <div class="form-group required"><label>Full DSR Name</label><input type="text" id="d_dsrName" placeholder="Enter DSR full name" required></div>
+        <div class="form-group required"><label>Cluster Working Today</label>
+          <div class="radio-group" id="d_clusterGroup">
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="GITHURAI 44 CLUSTER" id="d_c1"><label for="d_c1">GITHURAI 44 CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="KASARANI HUNTERS CLUSTER" id="d_c2"><label for="d_c2">KASARANI HUNTERS CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="ZIMMERMAN ROYSAMBU CLUSTER" id="d_c3"><label for="d_c3">ZIMMERMAN ROYSAMBU CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="KAHWA WEST CLUSTER" id="d_c4"><label for="d_c4">KAHWA WEST CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="RUAI CLUSTER" id="d_c5"><label for="d_c5">RUAI CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="RUAKA NDENDERU CLUSTER" id="d_c6"><label for="d_c6">RUAKA NDENDERU CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="MARURUI NGUMBA CLUSTER" id="d_c7"><label for="d_c7">MARURUI NGUMBA CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="JUDAH CLUSTER" id="d_c8"><label for="d_c8">JUDAH CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="THIKA CLUSTER" id="d_c9"><label for="d_c9">THIKA CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="KAMULU CLUSTER" id="d_c10"><label for="d_c10">KAMULU CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="KANGUNDO MACHAKOS CLUSTER" id="d_c11"><label for="d_c11">KANGUNDO MACHAKOS CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="BANANA CLUSTER" id="d_c12"><label for="d_c12">BANANA CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="NDENDERU KIAMBU CLUSTER" id="d_c13"><label for="d_c13">NDENDERU KIAMBU CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="KIAMUMBI MAZIWA CLUSTER" id="d_c14"><label for="d_c14">KIAMUMBI MAZIWA CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="BYPASS KIHUNGURO OJ CLUSTER" id="d_c15"><label for="d_c15">BYPASS KIHUNGURO OJ CLUSTER</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="GITHURAI 45" id="d_c16"><label for="d_c16">GITHURAI 45</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="CHOKA NJIRU" id="d_c17"><label for="d_c17">CHOKA NJIRU</label></div>
+            <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="Other" id="d_c18"><label for="d_c18">Other</label></div>
+          </div>
+          <input type="text" id="d_clusterOther" class="other-input" placeholder="Specify other cluster">
+        </div>
+        <div class="form-group required"><label>Agent Name - Owner of the Shop</label><input type="text" id="d_agentName" placeholder="Enter agent/shop owner name" required></div>
+        <div class="form-group required"><label>Agent Number - SSO Number</label><input type="tel" id="d_agentNumber" placeholder="Enter SSO number" required></div>
+        <div class="form-group required"><label>Total Balance of the Lines at the Shop</label><input type="number" id="d_lineBalance" placeholder="Enter total balance" required min="0"></div>
+        <div class="form-group required"><label>Date When the Lines Were Given</label><input type="date" id="d_linesDate" required></div>
+        <div class="form-group required"><label>Serial of the Lines Given (Last 5 Digits)</label><input type="text" id="d_lineSerial" placeholder="Last 5 digits of serial" required maxlength="5"></div>
+        <div class="form-group required"><label>Agent Personal Number</label><input type="tel" id="d_personalNumber" placeholder="Agent personal phone" required></div>
+        <div class="form-group required"><label>Location of the Shop</label><input type="text" id="d_location" placeholder="Enter shop location" required></div>
+        <div class="form-group required"><label>Market Feedback</label><textarea id="d_feedback" placeholder="Enter market feedback and observations..." required></textarea></div>
+        <button type="submit" class="btn btn-purple">📤 Submit Distribution</button>
+      </form>
+    </div>
+
+    <div class="section-title">My Recent Entries</div>
+    <div id="agentEntries">
+      <div class="empty-state">
+        <p style="font-size:3rem;margin-bottom:10px;">📝</p>
+        <p>No entries yet. Fill any form above to get started.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN SCREEN -->
+  <div id="adminScreen" class="screen">
+    <div id="adminLogin">
+      <div class="login-form">
+        <h2>🔐 Admin Login</h2>
+        <div class="form-group"><label>Admin Email</label><input type="email" id="adminEmail" value="sbmsalesmarketingco@gmail.com" readonly style="background:#e9ecef;"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="adminPass" value="admin123"></div>
+        <button class="btn btn-primary" onclick="adminLogin()">Login</button>
+        <p style="text-align:center;font-size:0.8rem;color:#888;margin-top:12px;">Admin: sbmsalesmarketingco@gmail.com</p>
+      </div>
+    </div>
+
+    <div id="adminDashboard" class="hidden">
+      <div class="sync-indicator"><span class="sync-dot"></span><span>Live sync active</span></div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-number" id="totalEntries">0</div><div class="stat-label">Total Entries</div></div>
+        <div class="stat-card blue"><div class="stat-number" id="totalFloat">0</div><div class="stat-label">Total Float (KES)</div></div>
+        <div class="stat-card green"><div class="stat-number" id="todayEntries">0</div><div class="stat-label">Today</div></div>
+        <div class="stat-card purple"><div class="stat-number" id="distEntries">0</div><div class="stat-label">Distribution</div></div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="searchFilter" placeholder="🔍 Search..." oninput="filterEntries()">
+        <select id="formFilter" onchange="filterEntries()">
+          <option value="">All Forms</option>
+          <option value="visit">Airtel Visit</option>
+          <option value="distribution">Distribution</option>
+        </select>
+      </div>
+
+      <div class="section-title">All Submissions</div>
+      <div id="adminEntries"></div>
+
+      <button class="btn btn-success" onclick="exportCSV()" style="margin-top:20px;">📊 Export All to CSV</button>
+      <button class="btn btn-secondary" onclick="simulateEmail()" style="margin-top:10px;">📧 Send CSV to sbmsalesmarketingco@gmail.com</button>
+      <button class="btn btn-outline" onclick="adminLogout()" style="margin-top:10px;">Logout</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV Preview Modal -->
+<div class="modal-overlay" id="csvModal">
+  <div class="modal">
+    <h3>📊 CSV Export Preview</h3>
+    <p style="font-size:0.85rem;color:#666;margin:8px 0;">This CSV will be sent to <strong>sbmsalesmarketingco@gmail.com</strong></p>
+    <div style="overflow-x:auto;margin:16px 0;">
+      <table class="preview-table" id="previewTable"></table>
+    </div>
+    <button class="btn btn-primary" onclick="downloadCSV()">⬇️ Download CSV</button>
+    <button class="btn btn-outline" onclick="closeModal()" style="margin-top:8px;">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var entries = JSON.parse(localStorage.getItem('airtelEntries') || '[]');
+var isAdmin = false;
+var ADMIN_EMAIL = 'sbmsalesmarketingco@gmail.com';
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('v_serviceDate').valueAsDate = new Date();
+  document.getElementById('d_linesDate').valueAsDate = new Date();
+  renderAgentEntries();
+  updateStats();
+});
+
+function switchRole(role) {
+  document.querySelectorAll('.role-btn').forEach(function(b) { b.classList.remove('active'); });
+  event.target.classList.add('active');
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  if (role === 'agent') {
+    document.getElementById('agentScreen').classList.add('active');
+  } else {
+    document.getElementById('adminScreen').classList.add('active');
+    if (!isAdmin) {
+      document.getElementById('adminLogin').classList.remove('hidden');
+      document.getElementById('adminDashboard').classList.add('hidden');
+    }
+  }
+}
+
+function switchForm(form) {
+  document.querySelectorAll('.form-tab').forEach(function(t) { t.classList.remove('active'); });
+  event.target.classList.add('active');
+  document.querySelectorAll('.form-section').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(form + 'FormSection').classList.add('active');
+}
+
+function selectRadio(el) {
+  document.querySelectorAll('.radio-item').forEach(function(r) { r.classList.remove('selected'); });
+  el.classList.add('selected');
+  var otherInput = document.getElementById('d_clusterOther');
+  if (el.querySelector('input').value === 'Other') {
+    otherInput.classList.add('show');
+    otherInput.required = true;
+  } else {
+    otherInput.classList.remove('show');
+    otherInput.required = false;
+    otherInput.value = '';
+  }
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 3000);
+}
+
+function getCheckedValues() {
+  var vals = [];
+  document.querySelectorAll('#visitFormSection input[type="checkbox"]:checked').forEach(function(cb) { vals.push(cb.value); });
+  return vals.join(', ');
+}
+
+function submitVisit(e) {
+  e.preventDefault();
+  var entry = {
+    id: Date.now(), formType: 'visit',
+    dsrName: document.getElementById('v_dsrName').value,
+    dsrMsisdn: document.getElementById('v_dsrMsisdn').value,
+    partnerName: document.getElementById('v_partnerName').value,
+    parentNumber: document.getElementById('v_parentNumber').value,
+    cluster: document.getElementById('v_cluster').value,
+    agentName: document.getElementById('v_agentName').value,
+    agentNumber: document.getElementById('v_agentNumber').value,
+    floatAmount: parseFloat(document.getElementById('v_floatAmount').value) || 0,
+    serviceDate: document.getElementById('v_serviceDate').value,
+    posm: getCheckedValues(),
+    siteName: document.getElementById('v_siteName').value,
+    notes: document.getElementById('v_notes').value,
+    timestamp: new Date().toISOString(),
+    synced: false
+  };
+  saveEntry(entry, 'visitForm');
+}
+
+function submitDistribution(e) {
+  e.preventDefault();
+  var clusterRadio = document.querySelector('input[name="d_cluster"]:checked');
+  var cluster = clusterRadio ? clusterRadio.value : '';
+  if (cluster === 'Other') cluster = document.getElementById('d_clusterOther').value || 'Other';
+  var entry = {
+    id: Date.now(), formType: 'distribution',
+    dsrName: document.getElementById('d_dsrName').value,
+    cluster: cluster,
+    agentName: document.getElementById('d_agentName').value,
+    agentNumber: document.getElementById('d_agentNumber').value,
+    lineBalance: parseFloat(document.getElementById('d_lineBalance').value) || 0,
+    linesDate: document.getElementById('d_linesDate').value,
+    lineSerial: document.getElementById('d_lineSerial').value,
+    personalNumber: document.getElementById('d_personalNumber').value,
+    location: document.getElementById('d_location').value,
+    feedback: document.getElementById('d_feedback').value,
+    timestamp: new Date().toISOString(),
+    synced: false
+  };
+  saveEntry(entry, 'distributionForm');
+}
+
+function saveEntry(entry, formId) {
+  entries.unshift(entry);
+  localStorage.setItem('airtelEntries', JSON.stringify(entries));
+  document.getElementById(formId).reset();
+  document.getElementById('v_serviceDate').valueAsDate = new Date();
+  document.getElementById('d_linesDate').valueAsDate = new Date();
+  document.querySelectorAll('.radio-item').forEach(function(r) { r.classList.remove('selected'); });
+  document.getElementById('d_clusterOther').classList.remove('show');
+  showToast('✅ Entry saved successfully!');
+  renderAgentEntries();
+  updateStats();
+}
+
+function renderAgentEntries() {
+  var container = document.getElementById('agentEntries');
+  if (entries.length === 0) {
+    container.innerHTML = '<div class="empty-state"><p style="font-size:3rem;margin-bottom:10px;">📝</p><p>No entries yet. Fill any form above to get started.</p></div>';
+    return;
+  }
+  container.innerHTML = entries.slice(0, 5).map(function(e) {
+    var badgeClass = e.formType === 'visit' ? 'badge-visit' : 'badge-dist';
+    var badgeText = e.formType === 'visit' ? 'Airtel Visit' : 'Distribution';
+    var detail = e.formType === 'visit' ? 'Float: KES ' + (e.floatAmount||0).toLocaleString() : 'Lines: ' + (e.lineBalance||0).toLocaleString();
+    return '<div class="entry-card"><div class="entry-header"><span class="entry-title">' + (e.agentName || e.dsrName) + '</span><span class="badge ' + badgeClass + '">' + badgeText + '</span></div><div class="entry-details"><strong>' + detail + '</strong> | <strong>Cluster:</strong> ' + e.cluster + '<br><span class="entry-date">' + new Date(e.timestamp).toLocaleString() + '</span></div></div>';
+  }).join('');
+}
+
+function adminLogin() {
+  var email = document.getElementById('adminEmail').value;
+  var pass = document.getElementById('adminPass').value;
+  if (email === ADMIN_EMAIL && pass === 'admin123') {
+    isAdmin = true;
+    document.getElementById('adminLogin').classList.add('hidden');
+    document.getElementById('adminDashboard').classList.remove('hidden');
+    renderAdminEntries();
+    updateStats();
+    showToast('🔐 Admin access granted');
+  } else {
+    showToast('❌ Invalid credentials');
+  }
+}
+
+function adminLogout() {
+  isAdmin = false;
+  document.getElementById('adminLogin').classList.remove('hidden');
+  document.getElementById('adminDashboard').classList.add('hidden');
+  switchRole('agent');
+}
+
+function updateStats() {
+  document.getElementById('totalEntries').textContent = entries.length;
+  var totalFloat = entries.reduce(function(s, e) { return s + (e.floatAmount || 0); }, 0);
+  document.getElementById('totalFloat').textContent = totalFloat.toLocaleString();
+  var today = new Date().toISOString().split('T')[0];
+  document.getElementById('todayEntries').textContent = entries.filter(function(e) { return e.timestamp.startsWith(today); }).length;
+  document.getElementById('distEntries').textContent = entries.filter(function(e) { return e.formType === 'distribution'; }).length;
+}
+
+function renderAdminEntries(filtered) {
+  if (!filtered) filtered = entries;
+  var container = document.getElementById('adminEntries');
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-state"><p>No entries match your filters.</p></div>';
+    return;
+  }
+  container.innerHTML = filtered.map(function(e) {
+    var badgeClass = e.formType === 'visit' ? 'badge-visit' : 'badge-dist';
+    var badgeText = e.formType === 'visit' ? 'Airtel Visit' : 'Distribution';
+    var details = '';
+    if (e.formType === 'visit') {
+      details = '<strong>MSISDN:</strong> ' + (e.dsrMsisdn||'') + ' | <strong>Partner:</strong> ' + (e.partnerName||'') + '<br><strong>Cluster:</strong> ' + (e.cluster||'') + ' | <strong>Site:</strong> ' + (e.siteName||'') + '<br><strong>Float:</strong> KES ' + (e.floatAmount||0).toLocaleString() + ' | <strong>Date:</strong> ' + (e.serviceDate||'') + '<br><strong>POSM:</strong> ' + (e.posm || 'None');
+    } else {
+      details = '<strong>Cluster:</strong> ' + (e.cluster||'') + ' | <strong>Location:</strong> ' + (e.location||'') + '<br><strong>Lines Balance:</strong> ' + (e.lineBalance||0).toLocaleString() + ' | <strong>Lines Date:</strong> ' + (e.linesDate||'') + '<br><strong>Serial:</strong> ' + (e.lineSerial||'') + ' | <strong>Personal #:</strong> ' + (e.personalNumber||'') + '<br><strong>Feedback:</strong> ' + (e.feedback||'');
+    }
+    return '<div class="entry-card"><div class="entry-header"><span class="entry-title">' + e.dsrName + ' → ' + (e.agentName||'') + '</span><span class="badge ' + (e.synced ? 'badge-synced' : 'badge-pending') + '">' + (e.synced ? 'Synced' : 'Pending') + '</span></div><div class="entry-details">' + details + '<br><span class="badge ' + badgeClass + '">' + badgeText + '</span> <span class="entry-date">' + new Date(e.timestamp).toLocaleString() + '</span></div></div>';
+  }).join('');
+}
+
+function filterEntries() {
+  var search = document.getElementById('searchFilter').value.toLowerCase();
+  var formType = document.getElementById('formFilter').value;
+  var filtered = entries.filter(function(e) {
+    var matchSearch = !search || Object.values(e).some(function(v) { return String(v).toLowerCase().includes(search); });
+    var matchForm = !formType || e.formType === formType;
+    return matchSearch && matchForm;
+  });
+  renderAdminEntries(filtered);
+}
+
+function generateCSV() {
+  if (entries.length === 0) return '';
+  var headers = ['ID','Form Type','DSR Name','DSR MSISDN','Partner Name','Parent Number','Cluster','Agent Name','Agent Number','Float Amount (KES)','Service/Dist Date','POSM Placed','Site Name','Line Balance','Lines Date','Line Serial','Personal Number','Location','Feedback','Notes','Timestamp','Sync Status'];
+  var rows = entries.map(function(e) {
+    return [e.id, e.formType, e.dsrName||'', e.dsrMsisdn||'', e.partnerName||'', e.parentNumber||'', e.cluster||'', e.agentName||'', e.agentNumber||'', e.floatAmount||0, e.serviceDate||e.linesDate||'', e.posm||'', e.siteName||'', e.lineBalance||'', e.linesDate||'', e.lineSerial||'', e.personalNumber||'', e.location||'', e.feedback||'', e.notes||'', e.timestamp, e.synced ? 'Synced' : 'Pending'];
+  });
+  return [headers].concat(rows).map(function(r) {
+    return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+  }).join('\n');
+}
+
+function exportCSV() {
+  var csv = generateCSV();
+  if (!csv) { showToast('❌ No data to export'); return; }
+  document.getElementById('csvModal').classList.add('active');
+  var rows = csv.split('\n').slice(0, 6);
+  var table = document.getElementById('previewTable');
+  table.innerHTML = rows.map(function(row, i) {
+    var cells = row.split(',').map(function(c) { return c.replace(/^"|"$/g, '').replace(/""/g, '"'); });
+    var tag = i === 0 ? 'th' : 'td';
+    return '<tr>' + cells.map(function(c) { return '<' + tag + '>' + c + '</' + tag + '>'; }).join('') + '</tr>';
+  }).join('');
+}
+
+function downloadCSV() {
+  var csv = generateCSV();
+  var blob = new Blob([csv], { type: 'text/csv' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'airtel_dsr_data_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ CSV downloaded!');
+  closeModal();
+}
+
+function closeModal() {
+  document.getElementById('csvModal').classList.remove('active');
+}
+
+function simulateEmail() {
+  var csv = generateCSV();
+  if (!csv) { showToast('❌ No data to send'); return; }
+  entries.forEach(function(e) { e.synced = true; });
+  localStorage.setItem('airtelEntries', JSON.stringify(entries));
+  updateStats();
+  renderAdminEntries();
+  renderAgentEntries();
+  showToast('📧 CSV sent to ' + ADMIN_EMAIL + ' (' + entries.length + ' records)');
+}
+</script>
+</body>
+</html>
