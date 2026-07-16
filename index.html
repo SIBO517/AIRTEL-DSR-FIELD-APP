@@ -86,6 +86,11 @@
   .radio-item.selected { border-color: var(--primary); background: #fff0f3; }
   .other-input { margin-top: 8px; display: none; }
   .other-input.show { display: block; }
+  .admin-only-banner { background: #fff3cd; color: #856404; padding: 10px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-align: center; margin-bottom: 16px; border: 1px solid #ffeeba; }
+  .export-section { background: #f8f9fa; padding: 16px; border-radius: 12px; margin-top: 20px; border: 1px solid #e0e0e0; }
+  .export-section h4 { margin: 0 0 12px; color: var(--dark); font-size: 1rem; }
+  .export-btn-group { display: flex; flex-direction: column; gap: 8px; }
+  .export-btn-group .btn { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -227,13 +232,14 @@
       <div class="login-form">
         <h2>🔐 Admin Login</h2>
         <div class="form-group"><label>Admin Email</label><input type="email" id="adminEmail" value="sbmsalesmarketingco@gmail.com" readonly style="background:#e9ecef;"></div>
-        <div class="form-group"><label>Password</label><input type="password" id="adminPass" value="admin123"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="adminPass" placeholder="Enter admin password"></div>
         <button class="btn btn-primary" onclick="adminLogin()">Login</button>
         <p style="text-align:center;font-size:0.8rem;color:#888;margin-top:12px;">Admin: sbmsalesmarketingco@gmail.com</p>
       </div>
     </div>
 
     <div id="adminDashboard" class="hidden">
+      <div class="admin-only-banner">🔐 ADMIN ONLY — CSV Export & Data Management</div>
       <div class="sync-indicator"><span class="sync-dot"></span><span>Live sync active</span></div>
 
       <div class="stats-grid">
@@ -255,9 +261,25 @@
       <div class="section-title">All Submissions</div>
       <div id="adminEntries"></div>
 
-      <button class="btn btn-success" onclick="exportCSV()" style="margin-top:20px;">📊 Export All to CSV</button>
-      <button class="btn btn-secondary" onclick="simulateEmail()" style="margin-top:10px;">📧 Send CSV to sbmsalesmarketingco@gmail.com</button>
-      <button class="btn btn-outline" onclick="adminLogout()" style="margin-top:10px;">Logout</button>
+      <div class="export-section">
+        <h4>📊 Separate CSV Exports</h4>
+        <div class="export-btn-group">
+          <button class="btn btn-primary" onclick="exportVisitCSV()">📊 Export Airtel Visit CSV Only</button>
+          <button class="btn btn-purple" onclick="exportDistributionCSV()">📊 Export Distribution CSV Only</button>
+          <button class="btn btn-success" onclick="exportAllCSV()">📊 Export Combined CSV (All Data)</button>
+        </div>
+      </div>
+
+      <div class="export-section" style="margin-top:12px;">
+        <h4>📧 Email CSV to Admin</h4>
+        <div class="export-btn-group">
+          <button class="btn btn-secondary" onclick="emailVisitCSV()">📧 Email Airtel Visit CSV</button>
+          <button class="btn btn-secondary" onclick="emailDistributionCSV()">📧 Email Distribution CSV</button>
+          <button class="btn btn-secondary" onclick="emailAllCSV()">📧 Email Combined CSV</button>
+        </div>
+      </div>
+
+      <button class="btn btn-outline" onclick="adminLogout()" style="margin-top:20px;">Logout</button>
     </div>
   </div>
 </div>
@@ -265,7 +287,7 @@
 <!-- CSV Preview Modal -->
 <div class="modal-overlay" id="csvModal">
   <div class="modal">
-    <h3>📊 CSV Export Preview</h3>
+    <h3 id="modalTitle">📊 CSV Export Preview</h3>
     <p style="font-size:0.85rem;color:#666;margin:8px 0;">This CSV will be sent to <strong>sbmsalesmarketingco@gmail.com</strong></p>
     <div style="overflow-x:auto;margin:16px 0;">
       <table class="preview-table" id="previewTable"></table>
@@ -281,12 +303,13 @@
 var entries = JSON.parse(localStorage.getItem('airtelEntries') || '[]');
 var isAdmin = false;
 var ADMIN_EMAIL = 'sbmsalesmarketingco@gmail.com';
+var ADMIN_PASS = 'admin123';
+var currentExportType = 'all';
 
 document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('v_serviceDate').valueAsDate = new Date();
   document.getElementById('d_linesDate').valueAsDate = new Date();
   renderAgentEntries();
-  updateStats();
 });
 
 function switchRole(role) {
@@ -393,7 +416,6 @@ function saveEntry(entry, formId) {
   document.getElementById('d_clusterOther').classList.remove('show');
   showToast('✅ Entry saved successfully!');
   renderAgentEntries();
-  updateStats();
 }
 
 function renderAgentEntries() {
@@ -413,7 +435,7 @@ function renderAgentEntries() {
 function adminLogin() {
   var email = document.getElementById('adminEmail').value;
   var pass = document.getElementById('adminPass').value;
-  if (email === ADMIN_EMAIL && pass === 'admin123') {
+  if (email === ADMIN_EMAIL && pass === ADMIN_PASS) {
     isAdmin = true;
     document.getElementById('adminLogin').classList.add('hidden');
     document.getElementById('adminDashboard').classList.remove('hidden');
@@ -421,7 +443,7 @@ function adminLogin() {
     updateStats();
     showToast('🔐 Admin access granted');
   } else {
-    showToast('❌ Invalid credentials');
+    showToast('❌ Invalid credentials — Admin access only');
   }
 }
 
@@ -429,6 +451,7 @@ function adminLogout() {
   isAdmin = false;
   document.getElementById('adminLogin').classList.remove('hidden');
   document.getElementById('adminDashboard').classList.add('hidden');
+  document.getElementById('adminPass').value = '';
   switchRole('agent');
 }
 
@@ -472,7 +495,31 @@ function filterEntries() {
   renderAdminEntries(filtered);
 }
 
-function generateCSV() {
+function generateVisitCSV() {
+  var visitEntries = entries.filter(function(e) { return e.formType === 'visit'; });
+  if (visitEntries.length === 0) return '';
+  var headers = ['ID','DSR Name','DSR MSISDN','Partner Name','Parent Number','Cluster','Agent Name','Agent Number','Float Amount (KES)','Service Date','POSM Placed','Site Name','Notes','Timestamp','Sync Status'];
+  var rows = visitEntries.map(function(e) {
+    return [e.id, e.dsrName||'', e.dsrMsisdn||'', e.partnerName||'', e.parentNumber||'', e.cluster||'', e.agentName||'', e.agentNumber||'', e.floatAmount||0, e.serviceDate||'', e.posm||'', e.siteName||'', e.notes||'', e.timestamp, e.synced ? 'Synced' : 'Pending'];
+  });
+  return [headers].concat(rows).map(function(r) {
+    return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+  }).join('\n');
+}
+
+function generateDistributionCSV() {
+  var distEntries = entries.filter(function(e) { return e.formType === 'distribution'; });
+  if (distEntries.length === 0) return '';
+  var headers = ['ID','DSR Name','Cluster','Agent Name','Agent Number','Line Balance','Lines Date','Line Serial','Personal Number','Location','Feedback','Timestamp','Sync Status'];
+  var rows = distEntries.map(function(e) {
+    return [e.id, e.dsrName||'', e.cluster||'', e.agentName||'', e.agentNumber||'', e.lineBalance||0, e.linesDate||'', e.lineSerial||'', e.personalNumber||'', e.location||'', e.feedback||'', e.timestamp, e.synced ? 'Synced' : 'Pending'];
+  });
+  return [headers].concat(rows).map(function(r) {
+    return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+  }).join('\n');
+}
+
+function generateAllCSV() {
   if (entries.length === 0) return '';
   var headers = ['ID','Form Type','DSR Name','DSR MSISDN','Partner Name','Parent Number','Cluster','Agent Name','Agent Number','Float Amount (KES)','Service/Dist Date','POSM Placed','Site Name','Line Balance','Lines Date','Line Serial','Personal Number','Location','Feedback','Notes','Timestamp','Sync Status'];
   var rows = entries.map(function(e) {
@@ -483,9 +530,9 @@ function generateCSV() {
   }).join('\n');
 }
 
-function exportCSV() {
-  var csv = generateCSV();
+function showCSVPreview(csv, title) {
   if (!csv) { showToast('❌ No data to export'); return; }
+  document.getElementById('modalTitle').textContent = title;
   document.getElementById('csvModal').classList.add('active');
   var rows = csv.split('\n').slice(0, 6);
   var table = document.getElementById('previewTable');
@@ -496,16 +543,46 @@ function exportCSV() {
   }).join('');
 }
 
+function exportVisitCSV() {
+  currentExportType = 'visit';
+  var csv = generateVisitCSV();
+  showCSVPreview(csv, '📊 Airtel Visit CSV Preview');
+}
+
+function exportDistributionCSV() {
+  currentExportType = 'distribution';
+  var csv = generateDistributionCSV();
+  showCSVPreview(csv, '📊 Distribution CSV Preview');
+}
+
+function exportAllCSV() {
+  currentExportType = 'all';
+  var csv = generateAllCSV();
+  showCSVPreview(csv, '📊 Combined CSV Preview');
+}
+
 function downloadCSV() {
-  var csv = generateCSV();
+  var csv = '';
+  var filename = '';
+  if (currentExportType === 'visit') {
+    csv = generateVisitCSV();
+    filename = 'airtel_visit_data_' + new Date().toISOString().split('T')[0] + '.csv';
+  } else if (currentExportType === 'distribution') {
+    csv = generateDistributionCSV();
+    filename = 'airtel_distribution_data_' + new Date().toISOString().split('T')[0] + '.csv';
+  } else {
+    csv = generateAllCSV();
+    filename = 'airtel_combined_data_' + new Date().toISOString().split('T')[0] + '.csv';
+  }
+  if (!csv) { showToast('❌ No data to download'); return; }
   var blob = new Blob([csv], { type: 'text/csv' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
-  a.download = 'airtel_dsr_data_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-  showToast('✅ CSV downloaded!');
+  showToast('✅ CSV downloaded: ' + filename);
   closeModal();
 }
 
@@ -513,15 +590,39 @@ function closeModal() {
   document.getElementById('csvModal').classList.remove('active');
 }
 
-function simulateEmail() {
-  var csv = generateCSV();
-  if (!csv) { showToast('❌ No data to send'); return; }
-  entries.forEach(function(e) { e.synced = true; });
+function markSynced(formType) {
+  entries.forEach(function(e) {
+    if (formType === 'all' || e.formType === formType) {
+      e.synced = true;
+    }
+  });
   localStorage.setItem('airtelEntries', JSON.stringify(entries));
   updateStats();
   renderAdminEntries();
   renderAgentEntries();
-  showToast('📧 CSV sent to ' + ADMIN_EMAIL + ' (' + entries.length + ' records)');
+}
+
+function emailVisitCSV() {
+  var csv = generateVisitCSV();
+  if (!csv) { showToast('❌ No Airtel Visit data to send'); return; }
+  markSynced('visit');
+  var count = entries.filter(function(e) { return e.formType === 'visit'; }).length;
+  showToast('📧 Airtel Visit CSV sent to ' + ADMIN_EMAIL + ' (' + count + ' records)');
+}
+
+function emailDistributionCSV() {
+  var csv = generateDistributionCSV();
+  if (!csv) { showToast('❌ No Distribution data to send'); return; }
+  markSynced('distribution');
+  var count = entries.filter(function(e) { return e.formType === 'distribution'; }).length;
+  showToast('📧 Distribution CSV sent to ' + ADMIN_EMAIL + ' (' + count + ' records)');
+}
+
+function emailAllCSV() {
+  var csv = generateAllCSV();
+  if (!csv) { showToast('❌ No data to send'); return; }
+  markSynced('all');
+  showToast('📧 Combined CSV sent to ' + ADMIN_EMAIL + ' (' + entries.length + ' records)');
 }
 </script>
 </body>
