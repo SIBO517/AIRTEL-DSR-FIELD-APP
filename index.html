@@ -182,6 +182,30 @@
       <div class="section-title">Distribution Work Ways</div>
       <form id="distributionForm" onsubmit="submitDistribution(event)">
         <div class="form-group required"><label>Full DSR Name</label><input type="text" id="d_dsrName" placeholder="Enter DSR full name" required></div>
+        <div class="form-group required"><label>Partner Name</label>
+          <select id="d_partnerName" required>
+            <option value="">Select Partner</option>
+            <option value="FAIRFIELD COMMUNICATIONS LIMITED">FAIRFIELD COMMUNICATIONS LIMITED</option>
+            <option value="KARUKA INTERNATIONAL LIMITED">KARUKA INTERNATIONAL LIMITED</option>
+            <option value="AMANDIZIS ENTERPRISES">AMANDIZIS ENTERPRISES</option>
+            <option value="TASHAMA COMMUNICATIONS">TASHAMA COMMUNICATIONS</option>
+            <option value="SIR WADI TECHNOLOGIES">SIR WADI TECHNOLOGIES</option>
+            <option value="MASAPE SOLUTIONS">MASAPE SOLUTIONS</option>
+            <option value="WABUGIT COMMUNICATION">WABUGIT COMMUNICATION</option>
+            <option value="MAWAWA COMMUNICATIONS">MAWAWA COMMUNICATIONS</option>
+            <option value="PATRIC RUNGU COMMS">PATRIC RUNGU COMMS</option>
+            <option value="MAHLISS ENTERPRISE">MAHLISS ENTERPRISE</option>
+            <option value="CYWA INVESTMENT LIMITED">CYWA INVESTMENT LIMITED</option>
+            <option value="RASTRONICS VENTURES">RASTRONICS VENTURES</option>
+            <option value="STOIC COMMUNICATIONS">STOIC COMMUNICATIONS</option>
+            <option value="BUGEKA INVESTMENTS">BUGEKA INVESTMENTS</option>
+            <option value="TEXTNET COMMUNICATION LIMITED">TEXTNET COMMUNICATION LIMITED</option>
+            <option value="MERSAM ENTERPRISES">MERSAM ENTERPRISES</option>
+            <option value="MASHUP ELECTRONICS">MASHUP ELECTRONICS</option>
+            <option value="TELUSCA LIMITED">TELUSCA LIMITED</option>
+            <option value="RINJESMART COMMUNICATION">RINJESMART COMMUNICATION</option>
+          </select>
+        </div>
         <div class="form-group required"><label>Cluster Working Today</label>
           <div class="radio-group" id="d_clusterGroup">
             <div class="radio-item" onclick="selectRadio(this)"><input type="radio" name="d_cluster" value="GITHURAI 44 CLUSTER" id="d_c1"><label for="d_c1">GITHURAI 44 CLUSTER</label></div>
@@ -209,7 +233,7 @@
         <div class="form-group required"><label>Agent Number - SSO Number</label><input type="tel" id="d_agentNumber" placeholder="Enter SSO number" required></div>
         <div class="form-group required"><label>Total Balance of the Lines at the Shop</label><input type="number" id="d_lineBalance" placeholder="Enter total balance" required min="0"></div>
         <div class="form-group required"><label>Date When the Lines Were Given</label><input type="date" id="d_linesDate" required></div>
-        <div class="form-group required"><label>Serial of the Lines Given (Last 5 Digits)</label><input type="text" id="d_lineSerial" placeholder="Last 5 digits of serial" required maxlength="5"></div>
+        <div class="form-group required"><label>Serial of the Lines Given</label><input type="text" id="d_lineSerial" placeholder="Enter line serial number" required></div>
         <div class="form-group required"><label>Agent Personal Number</label><input type="tel" id="d_personalNumber" placeholder="Agent personal phone" required></div>
         <div class="form-group required"><label>Location of the Shop</label><input type="text" id="d_location" placeholder="Enter shop location" required></div>
         <div class="form-group required"><label>Market Feedback</label><textarea id="d_feedback" placeholder="Enter market feedback and observations..." required></textarea></div>
@@ -391,6 +415,7 @@ function submitDistribution(e) {
   var entry = {
     id: Date.now(), formType: 'distribution',
     dsrName: document.getElementById('d_dsrName').value,
+    partnerName: document.getElementById('d_partnerName').value,
     cluster: cluster,
     agentName: document.getElementById('d_agentName').value,
     agentNumber: document.getElementById('d_agentNumber').value,
@@ -478,7 +503,7 @@ function renderAdminEntries(filtered) {
     if (e.formType === 'visit') {
       details = '<strong>MSISDN:</strong> ' + (e.dsrMsisdn||'') + ' | <strong>Partner:</strong> ' + (e.partnerName||'') + '<br><strong>Cluster:</strong> ' + (e.cluster||'') + ' | <strong>Site:</strong> ' + (e.siteName||'') + '<br><strong>Float:</strong> KES ' + (e.floatAmount||0).toLocaleString() + ' | <strong>Date:</strong> ' + (e.serviceDate||'') + '<br><strong>POSM:</strong> ' + (e.posm || 'None');
     } else {
-      details = '<strong>Cluster:</strong> ' + (e.cluster||'') + ' | <strong>Location:</strong> ' + (e.location||'') + '<br><strong>Lines Balance:</strong> ' + (e.lineBalance||0).toLocaleString() + ' | <strong>Lines Date:</strong> ' + (e.linesDate||'') + '<br><strong>Serial:</strong> ' + (e.lineSerial||'') + ' | <strong>Personal #:</strong> ' + (e.personalNumber||'') + '<br><strong>Feedback:</strong> ' + (e.feedback||'');
+      details = '<strong>Partner:</strong> ' + (e.partnerName||'') + ' | <strong>Cluster:</strong> ' + (e.cluster||'') + ' | <strong>Location:</strong> ' + (e.location||'') + '<br><strong>Lines Balance:</strong> ' + (e.lineBalance||0).toLocaleString() + ' | <strong>Lines Date:</strong> ' + (e.linesDate||'') + '<br><strong>Serial:</strong> ' + (e.lineSerial||'') + ' | <strong>Personal #:</strong> ' + (e.personalNumber||'') + '<br><strong>Feedback:</strong> ' + (e.feedback||'');
     }
     return '<div class="entry-card"><div class="entry-header"><span class="entry-title">' + e.dsrName + ' → ' + (e.agentName||'') + '</span><span class="badge ' + (e.synced ? 'badge-synced' : 'badge-pending') + '">' + (e.synced ? 'Synced' : 'Pending') + '</span></div><div class="entry-details">' + details + '<br><span class="badge ' + badgeClass + '">' + badgeText + '</span> <span class="entry-date">' + new Date(e.timestamp).toLocaleString() + '</span></div></div>';
   }).join('');
@@ -510,9 +535,9 @@ function generateVisitCSV() {
 function generateDistributionCSV() {
   var distEntries = entries.filter(function(e) { return e.formType === 'distribution'; });
   if (distEntries.length === 0) return '';
-  var headers = ['ID','DSR Name','Cluster','Agent Name','Agent Number','Line Balance','Lines Date','Line Serial','Personal Number','Location','Feedback','Timestamp','Sync Status'];
+  var headers = ['ID','DSR Name','Partner Name','Cluster','Agent Name','Agent Number','Line Balance','Lines Date','Line Serial','Personal Number','Location','Feedback','Timestamp','Sync Status'];
   var rows = distEntries.map(function(e) {
-    return [e.id, e.dsrName||'', e.cluster||'', e.agentName||'', e.agentNumber||'', e.lineBalance||0, e.linesDate||'', e.lineSerial||'', e.personalNumber||'', e.location||'', e.feedback||'', e.timestamp, e.synced ? 'Synced' : 'Pending'];
+    return [e.id, e.dsrName||'', e.partnerName||'', e.cluster||'', e.agentName||'', e.agentNumber||'', e.lineBalance||0, e.linesDate||'', e.lineSerial||'', e.personalNumber||'', e.location||'', e.feedback||'', e.timestamp, e.synced ? 'Synced' : 'Pending'];
   });
   return [headers].concat(rows).map(function(r) {
     return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
